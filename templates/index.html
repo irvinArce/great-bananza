@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tijuana Route Planner</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.css" />
+
+    <style>
+        #map { height: 600px; width: 100%; border-radius: 12px; }
+        /* Ajuste para que el panel de instrucciones no tape el mapa en móvil */
+        .leaflet-routing-container { max-height: 200px; overflow-y: auto; }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans">
+
+    <div class="container mx-auto p-4">
+        <header class="mb-6 text-center">
+            <h1 class="text-3xl font-bold text-slate-800">Tijuana Route Builder</h1>
+            <p class="text-slate-600">Haz clic en el mapa para definir tu punto de origen y destino</p>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-4 gap-4">
+            <div class="lg:col-span-1 bg-white p-4 rounded-xl shadow-md">
+                <h2 class="font-semibold mb-4 border-b pb-2">Opciones de Ruta</h2>
+                <button id="clearRoute" class="w-full bg-red-500 hover:bg-red-600 text-white py-2 px-4 rounded-lg transition mb-4">
+                    Limpiar Mapa
+                </button>
+                <div id="route-info" class="text-sm text-slate-700">
+                    <p class="italic text-gray-500">Las instrucciones aparecerán aquí al trazar una ruta.</p>
+                </div>
+            </div>
+
+            <div class="lg:col-span-3">
+                <div id="map" class="shadow-lg border-2 border-white"></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.js"></script>
+
+    <script>
+        // 1. Inicializar el mapa centrado en Tijuana (Zona Río/Centro)
+        const tjCoords = [32.5149, -117.0382];
+        const map = L.map('map').setView(tjCoords, 13);
+
+        // 2. Capa de mapa de OpenStreetMap
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        // 3. Configurar el control de rutas
+        let routeControl = L.Routing.control({
+            waypoints: [], // Inicia vacío
+            language: 'es',
+            lineOptions: {
+                styles: [{ color: '#3b82f6', weight: 6 }] // Color azul de Tailwind
+            },
+            createMarker: function(i, wp, n) {
+                // Personalización de iconos de inicio y fin
+                const markerText = i === 0 ? "Origen" : (i === n - 1 ? "Destino" : "Punto intermedio");
+                return L.marker(wp.latLng).bindPopup(markerText);
+            }
+        }).addTo(map);
+
+        // 4. Manejo de clics para agregar puntos
+        map.on('click', function(e) {
+            const waypoints = routeControl.getWaypoints();
+            
+            // Si el primer punto está vacío, lo llenamos
+            if (!waypoints[0].latLng) {
+                routeControl.spliceWaypoints(0, 1, e.latlng);
+            } 
+            // Si el segundo punto está vacío, lo llenamos
+            else if (!waypoints[1].latLng) {
+                routeControl.spliceWaypoints(1, 1, e.latlng);
+            }
+        });
+
+        // 5. Botón para limpiar
+        document.getElementById('clearRoute').addEventListener('click', () => {
+            routeControl.setWaypoints([]);
+        });
+    </script>
+</body>
+</html>
